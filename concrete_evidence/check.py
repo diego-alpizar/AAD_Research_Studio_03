@@ -123,23 +123,21 @@ def check_diameter(bars, s, mm, source):
     d, tol = float(s["bar_diameter_mm"]), float(s["diameter_tol_mm"])
     out = []
     for b in bars:
-        if not b.get("width_px"):
+        px = b.get("thickness_px") or b.get("width_px")  # across the axis (area / length): a ragged outline
+        if not px:                                         # widens the box around it, not the thickness
             continue
-        w = round(b["width_px"] * mm, 1)
+        w = round(px * mm, 1)
         if abs(w - d) > tol:
             out.append(_item("bar_size", "fail", f"bar looks {w} mm wide, scheduled {d:g} mm", w, d, [b["track_id"]]))
     return out or [_item("bar_size", "pass", f"all bars within {tol:g} mm of {d:g} mm")]
 
 
-def check_spacing(bars, s, mm, laps=frozenset()):
-    """Gaps between neighbouring bars across the layer. `laps` are pairs of ids lapped side by side
-    (check_laps): they stand in one bar position (the bar that runs on), so they give one gap, not two."""
-    sp = s.get("bar_spacing_mm")
-    if not sp or len(bars) < 2:
-        return []
+def gaps(bars, s, mm, laps=frozenset()) -> list[tuple[float, object, object]] | None:
+    """Every gap in mm between neighbouring bars across the main layer, as (gap, id, id), left to right.
+    None when the bars have no outlines (no direction to measure across). `laps` as in check_spacing."""
     angles = [b["angle_deg"] for b in bars if b.get("angle_deg") is not None]
     if len(angles) < 2:
-        return [_item("spacing", "unknown", "no mask outlines in this capture, so spacing can't be measured")]
+        return None
     main = _main_angle(angles)
     layer = _one_per_position([b for b in bars if b.get("angle_deg") is not None
                                and _angle_gap(b["angle_deg"], main) <= s["parallel_deg"]], laps)
@@ -148,9 +146,20 @@ def check_spacing(bars, s, mm, laps=frozenset()):
     if nx < -1e-9 or (abs(nx) <= 1e-9 and ny < 0):  # read left to right (top to bottom for flat bars)
         nx, ny = -nx, -ny
     pos = sorted(((b["axis_centre_px"][0] * nx + b["axis_centre_px"][1] * ny) * mm, b["track_id"]) for b in layer)
+    return [(round(float(p1 - p0), 1), t0, t1) for (p0, t0), (p1, t1) in zip(pos, pos[1:], strict=False)]
+
+
+def check_spacing(bars, s, mm, laps=frozenset()):
+    """Gaps between neighbouring bars across the layer. `laps` are pairs of ids lapped side by side
+    (check_laps): they stand in one bar position (the bar that runs on), so they give one gap, not two."""
+    sp = s.get("bar_spacing_mm")
+    if not sp or len(bars) < 2:
+        return []
+    found = gaps(bars, s, mm, laps)
+    if found is None:
+        return [_item("spacing", "unknown", "no mask outlines in this capture, so spacing can't be measured")]
     tol, out = float(s["spacing_tol_mm"]), []
-    for (p0, t0), (p1, t1) in zip(pos, pos[1:], strict=False):
-        gap = round(float(p1 - p0), 1)
+    for gap, t0, t1 in found:
         if abs(gap - sp) <= tol:
             continue
         if gap > 1.5 * sp:
@@ -158,7 +167,7 @@ def check_spacing(bars, s, mm, laps=frozenset()):
         else:
             detail = f"gap of {gap} mm, scheduled {sp:g} ± {tol:g} mm"
         out.append(_item("spacing", "fail", detail, gap, sp, sorted((t0, t1), key=str)))
-    return out or [_item("spacing", "pass", f"{len(pos) - 1} gaps, all {sp:g} ± {tol:g} mm")]
+    return out or [_item("spacing", "pass", f"{len(found)} gaps, all {sp:g} ± {tol:g} mm")]
 
 
 def _main_angle(angles):

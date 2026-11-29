@@ -11,3 +11,6 @@ models/
 .ruff_cache/
 *.part
 03_app/lib/cities.gen.js
+
+# eval cases from real sites: photos and review decisions (evals/README.md)
+evals/private/
