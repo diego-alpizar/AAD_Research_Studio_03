@@ -1,4 +1,72 @@
-# Results: first rebar segmentation model (baseline)
+# Results: rebar segmentation models
+
+Diego. **Current model: v2 (30 Nov 2026).** The v1 baseline (23 Nov) is kept below for comparison.
+
+## v2: what changed
+
+| | |
+|---|---|
+| Weights | Drive: `MyDrive/ConcreteEvidence/runs/ours_v2/weights/best.pt` (not in git) |
+| Architecture | YOLOv8n-seg, fine-tuned **from the v1 weights** (it already knew bars) |
+| Classes | `bar · stirrup · hook_90 · hook_135` (unchanged) |
+| Data | Roboflow **version 2**: 2,760 images, split 2,138 train / 215 valid / 407 test. Adds ROI-1555 (real photos with stirrup outlines, pieces merged, see `ROI1555.md`) and the 60 Wikimedia photos |
+| Training | Colab T4, imgsz 640, batch 8, 60 epochs, patience 15, seed 0 |
+
+## v1 vs v2 on the same test photos
+
+**v2 test set** (407 real photos; 160 of them contain stirrups):
+
+| Model | Class | Instances | Box mAP50 | **Mask P** | **Mask R** | **Mask mAP50** | Mask mAP50-95 |
+|---|---|---|---|---|---|---|---|
+| v1 | all | 3,495 | 0.366 | 0.468 | 0.310 | 0.293 | 0.127 |
+| v1 | bar | 2,977 | 0.688 | 0.587 | 0.600 | 0.564 | 0.251 |
+| v1 | stirrup | 518 | 0.044 | 0.349 | 0.021 | 0.021 | 0.004 |
+| **v2** | all | 3,495 | 0.708 | 0.635 | 0.487 | **0.477** | 0.194 |
+| **v2** | bar | 2,977 | 0.766 | 0.785 | 0.575 | **0.654** | 0.307 |
+| **v2** | stirrup | 518 | 0.651 | 0.486 | 0.398 | **0.300** | 0.081 |
+
+**v1 test set** (63 real photos, bars only), to check v2 did not forget bars:
+
+| Model | Box mAP50 | Mask P | Mask R | Mask mAP50 | Mask mAP50-95 |
+|---|---|---|---|---|---|
+| v1 | 0.889 | 0.816 | 0.704 | 0.748 | 0.396 |
+| **v2** | 0.892 | 0.838 | 0.711 | **0.767** | 0.417 |
+
+**Headline: v2 finds stirrups on real photos (mask mAP50 0.02 -> 0.30, box mAP50 0.04 -> 0.65) and is slightly
+better on bars too.**
+
+## v2 on the 60 Wikimedia photos (conf 0.25)
+
+| Model | Bars | Stirrups | Photos with a stirrup |
+|---|---|---|---|
+| v1 | 467 | 7 | 5 |
+| v2 | 375 | **72** | **25** |
+
+Fewer bars is expected: v1 outlined many stirrup sides as `bar`, v2 labels them `stirrup`. Side-by-side figure in
+the team Drive (`explainers/03_v1_vs_v2_web_photos.jpg`, see `explainers/README.md`).
+
+## What v2 does and does not show
+
+- **Stirrups now work on workshop cages** (rectangular cages on a board, close up). Round hoops are found in pieces.
+- **Stirrup outlines are still rough** (mask mAP50-95 0.08): good enough to count stirrups, not to measure them.
+- **Far site cages stay weak:** a cage a few metres away gets few or no outlines.
+- **Hooks are still not measured:** the test set has no `hook_90` or `hook_135` labels. The hook check stays a demo.
+- **Not converged:** validation curves were still rising at epoch 60. A longer run (100+ epochs) should gain more.
+
+## For the app (Akshat)
+
+- Swap to the v2 weights. Same settings: `conf=0.25`, `max_det=500`, and `CLASS_RENAME=stirrup=tie` if the app still
+  expects `tie`.
+
+## Next steps (v2)
+
+1. Fab-lab mock-up photos (team session): the demo test set, with real hooks and planted faults.
+2. Label hooks on the 183 ROI photos tagged `hooks_todo`, so hooks get a real score.
+3. Train v3 for 100+ epochs from v2 with both added.
+
+---
+
+# v1: first rebar segmentation model (baseline)
 
 Diego, Mon 23 Nov 2026. This is the model for Akshat's swap at 12:00.
 
