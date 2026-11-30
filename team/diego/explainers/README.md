@@ -20,3 +20,14 @@ Files: `01_two_layers_BEFORE_pieces.jpg`, `02_two_layers_AFTER_objects.jpg`
   With pieces, the two layers do not separate cleanly; with whole objects they do.
 - **Limit:** the photo is very oblique, so one bar runs from near to far. A photo taken from above separates the
   layers better; the app can ask for that.
+
+## 2. v1 vs v2: stirrups on real photos
+
+File: `03_v1_vs_v2_web_photos.jpg`
+
+- **Problem:** v1 learned stirrups only from synthetic renders. On real photos it found almost none (7 on 60 photos)
+  and outlined the stirrup sides as bars, which also inflated the bar count.
+- **Fix:** v2 adds real photos with stirrup outlines (ROI-1555, pieces merged as in section 1) and fine-tunes from v1.
+- **What the figure shows:** the same 4 photos, v1 left and v2 right; blue = bar, green = stirrup. v2 separates
+  the stirrups from the bars on workshop cages (72 stirrups on 60 photos). Numbers in `team/diego/RESULTS.md`.
+- **Limit:** round hoops come out in pieces, and a cage far away on site is still mostly missed.
