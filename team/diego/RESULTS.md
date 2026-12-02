@@ -1,6 +1,41 @@
 # Results: rebar segmentation models
 
-Diego. **Current model: v2 (30 Nov 2026).** The v1 baseline (23 Nov) is kept below for comparison.
+Diego. **Current model: v2 (30 Nov 2026).** A first v3 run (2 Dec) did not beat it; see below. The v1 baseline
+(23 Nov) is kept at the end for comparison.
+
+## 2 Dec: label fix, corrected test, first v3 run
+
+**Problem found:** rebar-seg and SiteVision have a single class, so their authors outlined stirrups and ties as
+`bar`. 254 of their 737 photos have bent `bar` outlines (L, U or loop shapes), 25 of them in the test set. The model
+was taught that a stirrup is a bar, and was marked wrong on test photos when it called a stirrup a stirrup.
+
+**Fix:**
+- **Test (by hand):** the 25 test photos (Roboflow tag `bent_bar_check_test`) were corrected in Roboflow: 154 `bar` outlines
+  became `stirrup` and 6 missing stirrups were drawn (test now 2,823 bars, 678 stirrups). Saved as Roboflow **version 3**
+  (same 2,760 photos and splits as version 2).
+- **Train and valid (automatic):** `fix_bent_bars.py` relabels bent `bar` outlines to `stirrup` in the export before
+  training: 933 bent outlines, 562 relabelled in 169 photos (about 3 in 4 right by visual check). Roboflow itself is
+  not changed.
+
+**Scores on the corrected test set** (407 photos; mask mAP50 unless stated):
+
+| Model | All | Bar | Stirrup | Stirrup box mAP50 | Note |
+|---|---|---|---|---|---|
+| v1 | 0.297 | 0.578 | 0.016 | 0.033 | |
+| v2 | **0.450** | **0.670** | **0.231** | 0.498 | current model |
+| v3 (first run) | 0.425 | 0.628 | 0.223 | **0.569** | best epoch was epoch 1 |
+
+v2 on the old test was 0.477 / 0.654 / 0.300: on the corrected test bars score higher and stirrups lower, because
+the test now asks for stirrups in rebar-seg-style scenes that v2 learned as bars.
+
+**First v3 run (Kaggle, T4):** fine-tuned from v2 on version 3 with the fixed labels, default schedule (AdamW, warm-up
+to lr 0.0012), stopped by patience after 21 epochs. Validation mask mAP50 was best at epoch 1 (0.517) and dropped
+as the learning rate rose: the high learning rate pulled a trained model away from what it knew. v3 finds stirrup
+boxes better (0.57 vs 0.50) but its outlines are worse, so **v2 stays the model in the app**.
+
+**Next (v3b):** same data, low flat learning rate (lr0 0.0002, no warm-up, cosine, 60 epochs), on Kaggle
+(about 1.1 min per epoch on a T4, so about 1 h). Colab's free GPU was not available on 2 Dec.
+
 
 ## v2: what changed
 

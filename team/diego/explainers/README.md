@@ -31,3 +31,15 @@ File: `03_v1_vs_v2_web_photos.jpg`
 - **What the figure shows:** the same 4 photos, v1 left and v2 right; blue = bar, green = stirrup. v2 separates
   the stirrups from the bars on workshop cages (72 stirrups on 60 photos). Numbers in `team/diego/RESULTS.md`.
 - **Limit:** round hoops come out in pieces, and a cage far away on site is still mostly missed.
+
+## 3. Labels that call a stirrup a bar
+
+File: `04_bar_labels_that_are_stirrups_BEFORE_AFTER.jpg`
+
+- **Problem:** two public datasets (rebar-seg, SiteVision) have only the class `bar`, so stirrups and ties are outlined
+  as bars. A third of their photos have them. The model cannot learn "stirrup" while a third of its real photos
+  say the opposite, and it gets marked wrong on the test when it is right.
+- **Fix:** test photos corrected by hand in Roboflow (25 photos, 154 outlines); train and valid fixed automatically by
+  shape (`team/diego/fix_bent_bars.py`: a bent outline is relabelled `stirrup`, a straight one stays `bar`).
+- **What the figure shows:** the same 4 training photos before (all blue = bar) and after (green = stirrup).
+- **Limit:** a single straight stirrup leg looks like a bar to the shape test, so some stay blue.
