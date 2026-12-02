@@ -1,9 +1,11 @@
 # Results: rebar segmentation models
 
-Diego. **Current model: v3b (2 Dec 2026)**, replacing v2 in the app. The v1 baseline (23 Nov) is kept at the end for
+Diego. **Current model: v4 (2 Dec 2026)**, replacing v2 in the app. The v1 baseline (23 Nov) is kept at the end for
 comparison.
+Model numbers (v1-v4) count training runs; Roboflow dataset versions are numbered separately (model v4 was trained
+on dataset version 3).
 
-## 2 Dec: label fix, corrected test, v3 and v3b
+## 2 Dec: label fix, corrected test, v3 and v4
 
 **Problem found:** rebar-seg and SiteVision have a single class, so their authors outlined stirrups and ties as
 `bar`. 254 of their 737 photos have bent `bar` outlines (L, U or loop shapes), 25 of them in the test set. The model
@@ -24,7 +26,7 @@ was taught that a stirrup is a bar, and was marked wrong on test photos when it 
 | v1 | 0.297 | 0.578 | 0.016 | 0.033 | |
 | v2 | 0.450 | 0.670 | **0.231** | 0.498 | previous model |
 | v3 (first run) | 0.425 | 0.628 | 0.223 | 0.569 | best epoch was epoch 1 |
-| **v3b** | **0.455** | **0.679** | **0.231** | **0.578** | **current model** |
+| **v4** | **0.455** | **0.679** | **0.231** | **0.578** | **current model** |
 
 v2 on the old test was 0.477 / 0.654 / 0.300: on the corrected test bars score higher and stirrups lower, because
 the test now asks for stirrups in rebar-seg-style scenes that v2 learned as bars.
@@ -34,7 +36,7 @@ to lr 0.0012), stopped by patience after 21 epochs. Validation mask mAP50 was be
 as the learning rate rose: the high learning rate pulled a trained model away from what it knew. v3 finds stirrup
 boxes better (0.57 vs 0.50) but its outlines are worse.
 
-**v3b (Kaggle, T4, `train_kaggle.ipynb`):** same data and fixed labels, fine-tuned from v2 with a low learning rate
+**v4 (Kaggle, T4, `train_kaggle.ipynb`):** same data and fixed labels, fine-tuned from v2 with a low learning rate
 (AdamW, lr0 0.0002 down to 0.0001 on a cosine, no warm-up), 60 epochs, about 1 min each. Validation mask mAP50
 rose steadily from 0.526 (epoch 1) to 0.563 (best, epoch 50): with a gentle learning rate the model kept what it
 knew and learned the corrected stirrups. On the corrected test it beats v2 on every number except stirrup masks,
@@ -43,19 +45,19 @@ which stay at 0.231:
 | Test, all classes | Box mAP50 | Mask P | Mask R | Mask mAP50 | Mask mAP50-95 |
 |---|---|---|---|---|---|
 | v2 | 0.634 | 0.630 | 0.453 | 0.450 | 0.189 |
-| **v3b** | **0.678** | 0.626 | **0.460** | **0.455** | 0.189 |
+| **v4** | **0.678** | 0.626 | **0.460** | **0.455** | 0.189 |
 
 | Test, stirrups | Box P | Box R | Box mAP50 | Mask P | Mask R | Mask mAP50 |
 |---|---|---|---|---|---|---|
 | v2 | 0.716 | 0.487 | 0.498 | 0.483 | 0.305 | 0.231 |
-| **v3b** | 0.715 | **0.532** | **0.578** | 0.459 | 0.296 | 0.231 |
+| **v4** | 0.715 | **0.532** | **0.578** | 0.459 | 0.296 | 0.231 |
 
-Reading: v3b **finds** more stirrups (box recall 0.49 -> 0.53, box mAP50 0.50 -> 0.58) but **draws** them no better.
+Reading: v4 **finds** more stirrups (box recall 0.49 -> 0.53, box mAP50 0.50 -> 0.58) but **draws** them no better.
 The stirrup outline is now the bottleneck: thin, partly hidden steel where a 2 px shift fails the overlap test.
-v3b weights: Kaggle output and Diego's Research Studio folder (not in git).
+v4 weights: Kaggle output and Diego's Research Studio folder (not in git).
 
 **Next:** hooks labelled on the ROI photos tagged `hooks_todo` (10 done, tag `hooks_done`), fab-lab photos of the
-new mock-up as the demo test, then version 4.
+new mock-up as the demo test, then a new dataset version and model v5.
 
 
 ## v2: what changed
