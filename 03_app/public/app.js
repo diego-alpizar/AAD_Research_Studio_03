@@ -136,12 +136,13 @@ $("check-form").addEventListener("submit", async (e) => {
       say($("status"), attempt === 1 ? "Checking the photo…" : "The model is waking up, about one minute. Still trying…", "busy");
       const res = await fetch("/api/check", { method: "POST", body });
       if (res.status === 401) { location.href = "/login"; return; }
-      const data = await res.json();
+      let data = {};
+      try { data = await res.json(); } catch { /* an error page, not JSON: handled by !res.ok below */ }
       if (res.status === 503 && data.waking && Date.now() - started < 180000) {
         await new Promise((r) => setTimeout(r, 10000));
         continue;
       }
-      if (!res.ok) { say($("status"), data.error || "Something went wrong. Try again.", "error"); return; }
+      if (!res.ok) { say($("status"), data.error || `Not checked (error ${res.status}). Try again.`, "error"); return; }
       say($("status"), "");
       await openCheck(data.id);
       loadHistory();
@@ -162,9 +163,15 @@ const CHECK_LABEL = {
 const label = (name) => CHECK_LABEL[name] || name.replace(/_/g, " ");
 
 async function openCheck(id) {
-  const res = await fetch(`/api/checks/${id}`);
-  if (!res.ok) return;
-  current = await res.json();
+  let next;
+  try {
+    const res = await fetch(`/api/checks/${id}`);
+    if (!res.ok) throw new Error(String(res.status));
+    next = await res.json();
+  } catch {
+    return say($("status"), "Couldn't open that check. Check your connection and try again.", "error");
+  }
+  current = next;
   const c = current.check;
   $("result").hidden = false;
   $("result-title").textContent = `${current.element || "Element"}, face ${current.face || "?"}, ${current.zone} zone`;
@@ -402,9 +409,12 @@ $("save-review").addEventListener("click", () => sendReview(false));
 $("sign-off").addEventListener("click", () => sendReview(true));
 
 async function loadHistory() {
-  const res = await fetch("/api/checks");
-  if (!res.ok) return;
-  const rows = await res.json();
+  let rows;
+  try {
+    const res = await fetch("/api/checks");
+    if (!res.ok) return;
+    rows = await res.json();
+  } catch { return; /* offline or an error page: keep the list as it is */ }
   if (!rows.length) {
     $("history-list").replaceChildren(Object.assign(document.createElement("li"), { textContent: "No checks yet. Check your first photo above.", className: "muted" }));
     return;
